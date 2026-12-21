@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="오늘의 한 문장">
+  <meta name="theme-color" content="#FAF7F2">
+  <title>오늘의 한 문장 - 감성 다이어리</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Gowun Batang (감성 명조), Pretendard 스타일용 Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Gowun Batang"', 'serif'],
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            paper: 'var(--bg-color)',
+            card: '#FFFDFA',
+            ink: '#3D352E',
+            muted: '#8C7E73',
+            accent: 'var(--accent-color)',
+            accentSoft: 'var(--accent-soft)',
+            sage: '#81B29A',
+            sageSoft: '#E3EFE9',
+            butter: '#F2CC8F',
+            butterSoft: '#FBF2E1',
+            borderWarm: 'var(--border-warm)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-color: #FAF7F2;
+      --bg-dot: #EAE2D6;
+      --accent-color: #E07A5F;
+      --accent-soft: #F6E4DE;
+      --accent-glow: rgba(224, 122, 95, 0.35);
+      --border-warm: #EAE2D6;
+    }
+
+    /* 부드러운 종이 질감 배경 */
+    body {
+      background-color: var(--bg-color);
+      background-image:
+        radial-gradient(var(--bg-dot) 0.65px, transparent 0.65px),
+        radial-gradient(var(--bg-dot) 0.65px, var(--bg-color) 0.65px);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+      color: #3D352E;
+      font-family: 'Noto Sans KR', sans-serif;
+      transition: background-color 0.25s ease;
+    }
+
+    /* 카드 그림자 및 부드러운 전환 */
+    .paper-card {
+      background-color: #FFFDFA;
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 8px 24px -8px rgba(61, 53, 46, 0.08);
+    }
+
+    /* 캘린더 날짜 hover & 선택 효과 */
+    .calendar-day {
+      transition: all 0.18s ease;
+    }
+    .calendar-day:hover {
+      background-color: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+    .calendar-day.selected {
+      background-color: var(--accent-color) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+    .calendar-day.selected .day-indicator-dot {
+      background-color: #FFFFFF;
+    }
+
+    /* SVG 기분 스티커에 아이콘 색상 은은하게 반영 */
+    .mood-svg-tint {
+      filter: drop-shadow(0 2px 3px var(--accent-glow));
+    }
+    .mood-svg-tint circle.tint-body {
+      fill: var(--accent-soft);
+      stroke: var(--accent-color);
+    }
+    .mood-svg-tint ellipse.tint-blush {
+      fill: var(--accent-color);
+    }
+
+    /* 헤더 반투명 배경이 테마 배경색을 따라가도록 처리 */
+    .theme-header {
+      background-color: color-mix(in srgb, var(--bg-color) 85%, transparent);
+    }
+
+    /* 컬러 피커 버튼 스타일 */
+    input[type="color"].swatch-picker {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"].swatch-picker::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"].swatch-picker::-webkit-color-swatch {
+      border: 2px solid #EAE2D6;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C7B9A7;
+    }
+
+    /* 토스트 애니메이션 */
+    @keyframes slideUpFade {
+      0% { opacity: 0; transform: translate(-50%, 16px); }
+      15% { opacity: 1; transform: translate(-50%, 0); }
+      85% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, 8px); }
+    }
+    .toast-active {
+      animation: slideUpFade 2.2s ease forwards;
+    }
+
+    /* 메모장 줄노트 스타일 */
+    .lined-paper {
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 31px,
+        #F0E8DD 32px
+      );
+      line-height: 32px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-14">
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 backdrop-blur-md theme-header border-b border-borderWarm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center shadow-sm transition-colors">
+          <i class="fa-solid fa-feather-pointed text-sm"></i>
+        </div>
+        <div>
+          <h1 class="font-serif font-bold text-lg sm:text-xl leading-tight text-ink">오늘의 한 문장</h1>
+          <p class="text-[11px] text-muted hidden sm:block">당신의 하루를 담는 작은 종이 다이어리</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 테마/색상 설정 버튼 -->
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" onclick="toggleThemePanel()" title="배경색 및 아이콘 색 설정"
+            class="w-9 h-9 sm:w-auto sm:px-3 rounded-xl bg-white border border-borderWarm text-accent hover:bg-accentSoft shadow-sm transition flex items-center justify-center gap-1.5 text-xs font-medium">
+            <i class="fa-solid fa-palette"></i>
+            <span class="hidden sm:inline text-ink">색상</span>
+          </button>
+
+          <!-- 색상 설정 팝오버 패널 -->
+          <div id="theme-panel"
+            class="hidden absolute right-0 top-12 w-72 sm:w-80 paper-card rounded-3xl p-4 sm:p-5 z-50 shadow-xl">
+            <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-borderWarm">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-palette text-accent text-sm"></i>
+                <h3 class="font-serif font-bold text-base text-ink">나만의 색상 설정</h3>
+              </div>
+              <button type="button" onclick="toggleThemePanel(false)" class="w-6 h-6 rounded-full text-muted hover:bg-accentSoft hover:text-accent flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+
+            <!-- 배경색 설정 -->
+            <div class="mb-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-ink">배경색</span>
+                <span id="bg-color-hex" class="text-[11px] text-muted font-mono">#FAF7F2</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap" id="bg-presets">
+                <!-- JS로 렌더링 -->
+                <label title="배경색 직접 선택" class="relative w-7 h-7 rounded-full flex items-center justify-center cursor-pointer" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);">
+                  <input id="bg-color-picker" type="color" class="swatch-picker w-6 h-6 opacity-0 absolute inset-0" oninput="applyTheme(this.value, currentTheme.accent, true)" />
+                  <i class="fa-solid fa-plus text-[10px] text-white drop-shadow"></i>
+                </label>
+              </div>
+            </div>
+
+            <!-- 아이콘 색 (강조/스티커 색) 설정 -->
+            <div class="mb-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-ink">아이콘 · 포인트 색</span>
+                <span id="accent-color-hex" class="text-[11px] text-muted font-mono">#E07A5F</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap" id="accent-presets">
+                <!-- JS로 렌더링 -->
+                <label title="아이콘 색 직접 선택" class="relative w-7 h-7 rounded-full flex items-center justify-center cursor-pointer" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);">
+                  <input id="accent-color-picker" type="color" class="swatch-picker w-6 h-6 opacity-0 absolute inset-0" oninput="applyTheme(currentTheme.bg, this.value, true)" />
+                  <i class="fa-solid fa-plus text-[10px] text-white drop-shadow"></i>
+                </label>
+              </div>
+            </div>
+
+            <!-- 기본값 복구 버튼 -->
+            <button type="button" onclick="resetTheme()"
+              class="w-full py-2 rounded-xl border border-borderWarm bg-[#FAF7F2] hover:bg-accentSoft text-xs font-medium text-ink transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-rotate-left text-[11px] text-accent"></i>
+              기본값으로 되돌리기
+            </button>
+          </div>
+        </div>
+
+        <!-- 탭 네비게이션 -->
+        <nav class="flex items-center bg-[#EFE8DE] p-1 rounded-2xl">
+          <button id="tab-daily" onclick="switchTab('daily')"
+            class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all bg-white text-accent shadow-sm">
+            <i class="fa-regular fa-calendar-check mr-1.5"></i>다이어리
+          </button>
+          <button id="tab-memo" onclick="switchTab('memo')"
+            class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-muted hover:text-ink">
+            <i class="fa-regular fa-note-sticky mr-1.5"></i>자유 메모
+            <span id="memo-count-badge" class="ml-1 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] rounded-full bg-accentSoft text-accent font-semibold">0</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+
+    <!-- ==================== [탭 1] 다이어리 뷰 ==================== -->
+    <section id="view-daily" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 좌측: 월간 캘린더 영역 -->
+      <aside class="lg:col-span-5 paper-card rounded-3xl p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 id="calendar-title" class="font-serif font-bold text-xl text-ink">2026년 12월</h2>
+            <p class="text-xs text-muted mt-0.5">날짜를 눌러 그날의 기록을 확인하세요</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeMonth(-1)" title="이전 달"
+              class="w-9 h-9 rounded-xl border border-borderWarm hover:bg-accentSoft text-muted hover:text-accent transition flex items-center justify-center">
+              <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+            <button onclick="goToToday()"
+              class="px-3 h-9 rounded-xl bg-butterSoft text-[#8A621C] hover:bg-butter/60 text-xs font-semibold transition">
+              오늘
+            </button>
+            <button onclick="changeMonth(1)" title="다음 달"
+              class="w-9 h-9 rounded-xl border border-borderWarm hover:bg-accentSoft text-muted hover:text-accent transition flex items-center justify-center">
+              <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 요일 헤더 -->
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold mb-2">
+          <div class="text-[#E05A5A] py-1">일</div>
+          <div class="text-muted py-1">월</div>
+          <div class="text-muted py-1">화</div>
+          <div class="text-muted py-1">수</div>
+          <div class="text-muted py-1">목</div>
+          <div class="text-muted py-1">금</div>
+          <div class="text-[#E05A5A] py-1">토</div>
+        </div>
+
+        <!-- 날짜 그리드 -->
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+          <!-- JS로 렌더링 -->
+        </div>
+
+        <!-- 범례 -->
+        <div class="mt-5 pt-4 border-t border-borderWarm flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-accent"></span> 한 문장</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sage"></span> 일정</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-butter"></span> 날짜 메모</span>
+          </div>
+          <span id="monthly-summary" class="font-medium text-ink/70">이번 달 0일 기록됨</span>
+        </div>
+      </aside>
+
+      <!-- 우측: 선택한 날짜의 기록 영역 -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- 선택한 날짜 헤더 & 기분 설정 카드 -->
+        <article class="paper-card rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+              <div class="flex items-center flex-wrap gap-2">
+                <span id="selected-date-label" class="font-serif font-bold text-2xl text-ink">12월 21일 월요일</span>
+                <span id="selected-today-badge" class="hidden px-2 py-0.5 rounded-full bg-accentSoft text-accent text-[11px] font-semibold">오늘</span>
+                <span id="selected-holiday-badge" class="hidden px-2.5 py-0.5 rounded-full bg-[#FDEAEA] border border-[#F5C2C2] text-[#E05A5A] text-[11px] font-semibold"></span>
+              </div>
+              <p id="selected-date-sub" class="text-xs text-muted mt-1">2026-12-21 · 오늘의 마음을 골라보세요</p>
+            </div>
+            <div id="current-mood-display" class="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#F5F0E8] text-xs font-medium text-muted">
+              <span>기분 미설정</span>
+            </div>
+          </div>
+
+          <!-- 기분 선택 버튼들 -->
+          <div id="mood-selector" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            <!-- JS로 렌더링 -->
+          </div>
+        </article>
+
+        <!-- 하루 한 문장 일기 카드 -->
+        <article class="paper-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1.5 h-full bg-accent"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-serif font-bold text-lg text-ink flex items-center gap-2">
+              <i class="fa-solid fa-quote-left text-accent/70 text-sm"></i>
+              하루 한 문장
+            </h3>
+            <span id="sentence-status" class="text-[11px] text-muted">자동 저장됨</span>
+          </div>
+
+          <div class="relative">
+            <textarea id="sentence-input" rows="2" maxlength="200"
+              placeholder="오늘을 한 문장으로 남긴다면 어떤 문장일까요?"
+              class="w-full resize-none rounded-2xl bg-[#FAF7F2] border border-borderWarm px-4 py-3.5 font-serif text-base sm:text-lg text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition leading-relaxed"></textarea>
+            <div class="flex items-center justify-between mt-2.5">
+              <span id="sentence-char-count" class="text-[11px] text-muted">0 / 200자</span>
+              <div class="flex items-center gap-2">
+                <button onclick="clearSentence()"
+                  class="px-3 py-1.5 rounded-xl text-xs text-muted hover:text-[#C86455] hover:bg-[#FDECEA] transition">
+                  비우기
+                </button>
+                <button onclick="saveSentence(true)"
+                  class="px-4 py-1.5 rounded-xl bg-accent text-white text-xs font-semibold shadow-sm hover:opacity-90 active:scale-95 transition">
+                  <i class="fa-solid fa-check mr-1"></i>문장 저장
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 이날의 일정 관리 카드 -->
+        <article class="paper-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-serif font-bold text-lg text-ink flex items-center gap-2">
+              <i class="fa-regular fa-clock text-sage text-base"></i>
+              이날의 일정
+            </h3>
+            <span id="schedule-count" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sageSoft text-[#467560]">0개</span>
+          </div>
+
+          <!-- 일정 추가 폼 -->
+          <form onsubmit="addSchedule(event)" class="flex flex-col sm:flex-row gap-2 mb-4">
+            <input id="schedule-time" type="time"
+              class="sm:w-32 rounded-xl bg-[#FAF7F2] border border-borderWarm px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-sage/40" />
+            <input id="schedule-text" type="text" maxlength="100" required
+              placeholder="일정 내용을 입력하세요 (예: 친구와 저녁 약속)"
+              class="flex-1 rounded-xl bg-[#FAF7F2] border border-borderWarm px-4 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-sage/40" />
+            <button type="submit"
+              class="px-4 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold hover:opacity-90 active:scale-95 transition shrink-0">
+              <i class="fa-solid fa-plus mr-1"></i>추가
+            </button>
+          </form>
+
+          <!-- 일정 리스트 -->
+          <ul id="schedule-list" class="space-y-2">
+            <!-- JS로 렌더링 -->
+          </ul>
+        </article>
+
+        <!-- 이 날짜의 간단한 메모 카드 -->
+        <article class="paper-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-serif font-bold text-lg text-ink flex items-center gap-2">
+              <i class="fa-regular fa-pen-to-square text-[#C59234] text-base"></i>
+              이날의 짧은 메모
+            </h3>
+            <button onclick="saveDailyMemo(true)"
+              class="text-xs font-medium text-[#8A621C] hover:underline">
+              저장하기
+            </button>
+          </div>
+          <textarea id="daily-memo-input" rows="3"
+            placeholder="이날 떠오른 생각, 감사한 일, 기억하고 싶은 디테일을 자유롭게 적어보세요..."
+            class="w-full lined-paper rounded-2xl bg-[#FFFCF5] border border-borderWarm px-4 py-1 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-butter/60 transition"></textarea>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ==================== [탭 2] 자유 메모 공간 ==================== -->
+    <section id="view-memo" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 새 자유 메모 작성 카드 -->
+        <div class="lg:col-span-5 paper-card rounded-3xl p-5 sm:p-6">
+          <h2 class="font-serif font-bold text-xl text-ink mb-1">새 자유 메모</h2>
+          <p class="text-xs text-muted mb-4">날짜와 상관없이 떠오르는 아이디어나 메모를 보관하세요.</p>
+
+          <form onsubmit="addFreeMemo(event)" class="space-y-3">
+            <div>
+              <label for="free-memo-title" class="block text-xs font-medium text-muted mb-1">제목 (선택)</label>
+              <input id="free-memo-title" type="text" maxlength="60" placeholder="예: 읽고 싶은 책 목록"
+                class="w-full rounded-xl bg-[#FAF7F2] border border-borderWarm px-4 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent/30" />
+            </div>
+
+            <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAF7F2] border border-borderWarm text-xs text-muted">
+              <i class="fa-regular fa-calendar-check text-accent"></i>
+              <span>작성일 <strong id="free-memo-auto-date" class="text-ink font-medium"></strong> 자동 저장</span>
+            </div>
+
+            <div>
+              <label for="free-memo-content" class="block text-xs font-medium text-muted mb-1">내용</label>
+              <textarea id="free-memo-content" rows="6" required placeholder="자유롭게 내용을 작성해보세요..."
+                class="w-full lined-paper rounded-2xl bg-[#FFFCF5] border border-borderWarm px-4 py-1 text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent/30"></textarea>
+            </div>
+
+            <button type="submit"
+              class="w-full py-3 rounded-xl bg-accent text-white text-sm font-semibold shadow-sm hover:opacity-90 active:scale-[0.99] transition">
+              <i class="fa-solid fa-bookmark mr-1.5"></i>메모 저장하기
+            </button>
+          </form>
+        </div>
+
+        <!-- 저장된 자유 메모 목록 -->
+        <div class="lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="font-serif font-bold text-xl text-ink">보관된 메모</h2>
+            <div class="relative w-full sm:w-64">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-muted"></i>
+              <input id="memo-search" type="text" oninput="renderFreeMemos()" placeholder="메모 검색..."
+                class="w-full rounded-xl bg-white border border-borderWarm pl-9 pr-3 py-2 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent/30" />
+            </div>
+          </div>
+
+          <div id="free-memo-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 토스트 알림 -->
+  <div id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 px-5 py-2.5 rounded-full bg-ink text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2">
+    <i class="fa-solid fa-circle-check text-butter"></i>
+    <span id="toast-message">저장되었습니다.</span>
+  </div>
+
+  <script>
+    // =====================================================
+    // 1. 상태 및 상수 정의
+    // =====================================================
+    const STORAGE_KEY_DAILY = 'oneday_diary_entries_v1';
+    const STORAGE_KEY_MEMOS = 'oneday_diary_free_memos_v1';
+    const STORAGE_KEY_THEME = 'oneday_diary_theme_v1';
+
+    const DEFAULT_THEME = { bg: '#FAF7F2', accent: '#E07A5F' };
+
+    const BG_PRESETS = [
+      { name: '크림 베이지', color: '#FAF7F2' },
+      { name: '연분홍', color: '#FDF2F4' },
+      { name: '연하늘', color: '#F0F7FD' },
+      { name: '연보라', color: '#F5F2FB' },
+      { name: '연민트', color: '#EFF9F4' },
+      { name: '순백', color: '#FFFFFF' },
+    ];
+
+    const ACCENT_PRESETS = [
+      { name: '피치 코랄', color: '#E07A5F' },
+      { name: '라벤더', color: '#8E7CC3' },
+      { name: '스카이 블루', color: '#5A9BD5' },
+      { name: '민트 그린', color: '#4EA885' },
+      { name: '버터 옐로우', color: '#D9A441' },
+      { name: '로즈 핑크', color: '#D9728F' },
+    ];
+
+    let currentTheme = loadFromStorage(STORAGE_KEY_THEME, { ...DEFAULT_THEME });
+
+    // 귀엽고 따뜻한 손그림 스타일 커스텀 SVG 기분 스티커
+    const MOODS = [
+      {
+        id: 'happy', label: '행복', bg: 'bg-[#FFF3D6]', border: 'border-[#F2CC8F]', text: 'text-[#8C621B]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#FFE6A3" stroke="#6E5042" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14.5" cy="28" rx="3.2" ry="2" fill="#F49B8E" opacity="0.55"/>
+          <ellipse class="tint-blush" cx="33.5" cy="28" rx="3.2" ry="2" fill="#F49B8E" opacity="0.55"/>
+          <path d="M16 22.5C16.8 20.5 19.2 20.5 20 22.5" stroke="#6E5042" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M28 22.5C28.8 20.5 31.2 20.5 32 22.5" stroke="#6E5042" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M19.5 28.5C21.2 31.5 26.8 31.5 28.5 28.5" stroke="#6E5042" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M38 11L39 13.5L41.5 14.5L39 15.5L38 18L37 15.5L34.5 14.5L37 13.5L38 11Z" fill="#F7C26B" stroke="#6E5042" stroke-width="1.2" stroke-linejoin="round"/>
+          <circle cx="10.5" cy="14" r="1.5" fill="var(--accent-color)"/>
+        </svg>`
+      },
+      {
+        id: 'calm', label: '평온', bg: 'bg-[#E3EFE9]', border: 'border-[#81B29A]', text: 'text-[#3B6E57]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#CBE5D8" stroke="#4D6659" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14.5" cy="28" rx="3" ry="1.8" fill="#EFA8A1" opacity="0.5"/>
+          <ellipse class="tint-blush" cx="33.5" cy="28" rx="3" ry="1.8" fill="#EFA8A1" opacity="0.5"/>
+          <path d="M16 23.5C17 24.8 19 24.8 20 23.5" stroke="#4D6659" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M28 23.5C29 24.8 31 24.8 32 23.5" stroke="#4D6659" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M21 29C22.5 30.2 25.5 30.2 27 29" stroke="#4D6659" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M24 8.5C24 8.5 27.5 11.5 25.5 14C23.5 16.5 21 12.5 24 8.5Z" fill="#92C5AD" stroke="#4D6659" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="38" cy="13" r="1.4" fill="var(--accent-color)"/>
+        </svg>`
+      },
+      {
+        id: 'excited', label: '설렘', bg: 'bg-[#FDE8E2]', border: 'border-[#E07A5F]', text: 'text-[#9F432C]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#FAD2C8" stroke="#784A3E" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14" cy="27.5" rx="3.4" ry="2.1" fill="#F08A7B" opacity="0.6"/>
+          <ellipse class="tint-blush" cx="34" cy="27.5" rx="3.4" ry="2.1" fill="#F08A7B" opacity="0.6"/>
+          <circle cx="18" cy="22.5" r="2.1" fill="#784A3E"/>
+          <circle cx="18.7" cy="21.8" r="0.7" fill="#FFFFFF"/>
+          <circle cx="30" cy="22.5" r="2.1" fill="#784A3E"/>
+          <circle cx="30.7" cy="21.8" r="0.7" fill="#FFFFFF"/>
+          <path d="M21 28.5C22.2 31.2 25.8 31.2 27 28.5Z" fill="var(--accent-color)" stroke="#784A3E" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M36 12C36 10 38.8 9.2 39.5 11.2C40.2 9.2 43 10 43 12C43 14.5 39.5 16.8 39.5 16.8C39.5 16.8 36 14.5 36 12Z" fill="var(--accent-color)" stroke="#784A3E" stroke-width="1.2" stroke-linejoin="round"/>
+        </svg>`
+      },
+      {
+        id: 'tired', label: '피곤', bg: 'bg-[#ECEAF5]', border: 'border-[#B6B0D6]', text: 'text-[#554E7D]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#DDD9F0" stroke="#534B70" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14.5" cy="28" rx="2.8" ry="1.6" fill="#D4A5C9" opacity="0.5"/>
+          <ellipse class="tint-blush" cx="33.5" cy="28" rx="2.8" ry="1.6" fill="#D4A5C9" opacity="0.5"/>
+          <path d="M15.5 23H20.5" stroke="#534B70" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M27.5 23H32.5" stroke="#534B70" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="24" cy="29.5" rx="2.2" ry="2.6" fill="#F2DCE6" stroke="#534B70" stroke-width="1.8"/>
+          <path d="M35.5 11H39.5L35.5 15.5H39.5" stroke="var(--accent-color)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M40.5 7.5H43L40.5 10.5H43" stroke="var(--accent-color)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      },
+      {
+        id: 'sad', label: '속상', bg: 'bg-[#E5EFF7]', border: 'border-[#9AB9D4]', text: 'text-[#3F6282]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#CFE2F2" stroke="#456078" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14.5" cy="28" rx="2.8" ry="1.6" fill="#E8A9B2" opacity="0.45"/>
+          <ellipse class="tint-blush" cx="33.5" cy="28" rx="2.8" ry="1.6" fill="#E8A9B2" opacity="0.45"/>
+          <circle cx="18" cy="23.2" r="1.9" fill="#456078"/>
+          <circle cx="30" cy="23.2" r="1.9" fill="#456078"/>
+          <path d="M20.5 31C22 29.2 26 29.2 27.5 31" stroke="#456078" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M14.5 26.5C14.5 26.5 12.2 29.8 12.2 31.3C12.2 32.6 13.2 33.6 14.5 33.6C15.8 33.6 16.8 32.6 16.8 31.3C16.8 29.8 14.5 26.5 14.5 26.5Z" fill="#7AB3E0" stroke="#456078" stroke-width="1.3"/>
+          <path d="M16 18.5L19.5 17.2" stroke="#456078" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M32 18.5L28.5 17.2" stroke="#456078" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'angry', label: '짜증', bg: 'bg-[#FCE3E3]', border: 'border-[#DE8C8C]', text: 'text-[#993E3E]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#F8CACA" stroke="#7A4444" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14.5" cy="28" rx="3" ry="1.8" fill="#EB8282" opacity="0.55"/>
+          <ellipse class="tint-blush" cx="33.5" cy="28" rx="3" ry="1.8" fill="#EB8282" opacity="0.55"/>
+          <path d="M15.5 19.5L20 21.5" stroke="#7A4444" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M32.5 19.5L28 21.5" stroke="#7A4444" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="18.2" cy="23.8" r="1.8" fill="#7A4444"/>
+          <circle cx="29.8" cy="23.8" r="1.8" fill="#7A4444"/>
+          <path d="M20.5 30.5C21.5 29 22.8 29 24 30.2C25.2 29 26.5 29 27.5 30.5" stroke="#7A4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M35 12L37 14L35 16M40 12L38 14L40 16" stroke="var(--accent-color)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      },
+      {
+        id: 'thought', label: '고민', bg: 'bg-[#EFECE6]', border: 'border-[#C9C0B1]', text: 'text-[#5E5548]',
+        svg: `<svg viewBox="0 0 48 48" class="w-full h-full mood-svg-tint" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="tint-body" cx="24" cy="25" r="17" fill="#EAE2D6" stroke="#5E5448" stroke-width="2.4"/>
+          <ellipse class="tint-blush" cx="14.5" cy="28" rx="2.8" ry="1.6" fill="#D9B4A7" opacity="0.45"/>
+          <ellipse class="tint-blush" cx="33.5" cy="28" rx="2.8" ry="1.6" fill="#D9B4A7" opacity="0.45"/>
+          <circle cx="18" cy="23" r="1.9" fill="#5E5448"/>
+          <circle cx="30" cy="23" r="1.9" fill="#5E5448"/>
+          <path d="M21 29.8H26.5" stroke="#5E5448" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M16 19.2L19.8 18.8" stroke="#5E5448" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M28.2 17.8L32 19.2" stroke="#5E5448" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M36.5 13C36.5 11.2 39.2 10.6 39.8 12.2C41 12.2 41.8 13.4 41.2 14.6C40.7 15.5 39.2 15.8 38 15.5" stroke="var(--accent-color)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="34.5" cy="17" r="1.3" fill="var(--accent-color)"/>
+        </svg>`
+      },
+    ];
+
+    const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+
+    // 매년 반복되는 고정 공휴일 (MM-DD)
+    const FIXED_HOLIDAYS = {
+      '01-01': '신정',
+      '03-01': '삼일절',
+      '05-01': '노동절',
+      '05-05': '어린이날',
+      '06-06': '현충일',
+      '07-17': '제헌절',
+      '08-15': '광복절',
+      '10-03': '개천절',
+      '10-09': '한글날',
+      '12-25': '성탄절'
+    };
+
+    // 연도별 공휴일 및 대체공휴일 (YYYY-MM-DD)
+    const HOLIDAYS_BY_DATE = {
+      '2026-01-01': '신정',
+      '2026-02-16': '설날 연휴',
+      '2026-02-17': '설날',
+      '2026-02-18': '설날 연휴',
+      '2026-03-01': '삼일절',
+      '2026-03-02': '대체공휴일',
+      '2026-05-01': '노동절',
+      '2026-05-05': '어린이날',
+      '2026-05-24': '부처님오신날',
+      '2026-05-25': '대체공휴일',
+      '2026-06-03': '지방선거',
+      '2026-06-06': '현충일',
+      '2026-07-17': '제헌절',
+      '2026-08-15': '광복절',
+      '2026-08-17': '대체공휴일',
+      '2026-09-24': '추석 연휴',
+      '2026-09-25': '추석',
+      '2026-09-26': '추석 연휴',
+      '2026-10-03': '개천절',
+      '2026-10-05': '대체공휴일',
+      '2026-10-09': '한글날',
+      '2026-12-25': '성탄절'
+    };
+
+    function getHolidayName(dateStr) {
+      if (HOLIDAYS_BY_DATE[dateStr]) return HOLIDAYS_BY_DATE[dateStr];
+      const mmdd = dateStr.slice(5);
+      return FIXED_HOLIDAYS[mmdd] || null;
+    }
+
+    // 현재 날짜 정보
+    const todayDate = new Date();
+    const todayStr = formatDateKey(todayDate);
+
+    // 앱 상태
+    let currentYear = todayDate.getFullYear();
+    let currentMonth = todayDate.getMonth(); // 0 ~ 11
+    let selectedDateStr = todayStr;
+    let dailyEntries = loadFromStorage(STORAGE_KEY_DAILY, {});
+    let freeMemos = loadFromStorage(STORAGE_KEY_MEMOS, []);
+    let autoSaveTimer = null;
+
+    // =====================================================
+    // 2. 유틸리티 함수
+    // =====================================================
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        console.error('로컬스토리지 읽기 오류:', e);
+        return fallback;
+      }
+    }
+
+    function saveToStorage(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        console.error('로컬스토리지 저장 오류:', e);
+      }
+    }
+
+    function getEntry(dateStr) {
+      if (!dailyEntries[dateStr]) {
+        return { mood: null, sentence: '', schedules: [], dailyMemo: '' };
+      }
+      return {
+        mood: dailyEntries[dateStr].mood || null,
+        sentence: dailyEntries[dateStr].sentence || '',
+        schedules: Array.isArray(dailyEntries[dateStr].schedules) ? dailyEntries[dateStr].schedules : [],
+        dailyMemo: dailyEntries[dateStr].dailyMemo || ''
+      };
+    }
+
+    function ensureEntry(dateStr) {
+      if (!dailyEntries[dateStr]) {
+        dailyEntries[dateStr] = { mood: null, sentence: '', schedules: [], dailyMemo: '' };
+      }
+      return dailyEntries[dateStr];
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toast.classList.remove('toast-active');
+      void toast.offsetWidth; // reflow
+      toast.classList.add('toast-active');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // =====================================================
+    // 3. 탭 전환
+    // =====================================================
+    function switchTab(tab) {
+      const viewDaily = document.getElementById('view-daily');
+      const viewMemo = document.getElementById('view-memo');
+      const btnDaily = document.getElementById('tab-daily');
+      const btnMemo = document.getElementById('tab-memo');
+
+      if (tab === 'daily') {
+        viewDaily.classList.remove('hidden');
+        viewMemo.classList.add('hidden');
+        btnDaily.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all bg-white text-accent shadow-sm';
+        btnMemo.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-muted hover:text-ink';
+      } else {
+        viewDaily.classList.add('hidden');
+        viewMemo.classList.remove('hidden');
+        btnMemo.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all bg-white text-accent shadow-sm';
+        btnDaily.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-muted hover:text-ink';
+        const autoDateEl = document.getElementById('free-memo-auto-date');
+        if (autoDateEl) autoDateEl.textContent = formatDateKey(new Date()).replace(/-/g, '.');
+        renderFreeMemos();
+      }
+    }
+
+    // =====================================================
+    // 3-1. 테마(배경색 / 아이콘 색) 설정 기능
+    // =====================================================
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function mixWithWhite(hex, ratio) {
+      const { r, g, b } = hexToRgb(hex);
+      const nr = Math.round(r * ratio + 255 * (1 - ratio));
+      const ng = Math.round(g * ratio + 255 * (1 - ratio));
+      const nb = Math.round(b * ratio + 255 * (1 - ratio));
+      return `#${[nr, ng, nb].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function darkenColor(hex, factor = 0.92) {
+      const { r, g, b } = hexToRgb(hex);
+      const nr = Math.round(r * factor);
+      const ng = Math.round(g * factor);
+      const nb = Math.round(b * factor);
+      return `#${[nr, ng, nb].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function applyTheme(bg, accent, save = false) {
+      currentTheme = { bg, accent };
+      const root = document.documentElement;
+      const accentRgb = hexToRgb(accent);
+
+      root.style.setProperty('--bg-color', bg);
+      root.style.setProperty('--bg-dot', darkenColor(bg, 0.93));
+      root.style.setProperty('--border-warm', darkenColor(bg, 0.91));
+      root.style.setProperty('--accent-color', accent);
+      root.style.setProperty('--accent-soft', mixWithWhite(accent, 0.16));
+      root.style.setProperty('--accent-glow', `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.35)`);
+
+      const bgHexEl = document.getElementById('bg-color-hex');
+      const accentHexEl = document.getElementById('accent-color-hex');
+      const bgPicker = document.getElementById('bg-color-picker');
+      const accentPicker = document.getElementById('accent-color-picker');
+
+      if (bgHexEl) bgHexEl.textContent = bg.toUpperCase();
+      if (accentHexEl) accentHexEl.textContent = accent.toUpperCase();
+      if (bgPicker) bgPicker.value = bg;
+      if (accentPicker) accentPicker.value = accent;
+
+      renderThemePresets();
+      if (save) {
+        saveToStorage(STORAGE_KEY_THEME, currentTheme);
+      }
+    }
+
+    function renderThemePresets() {
+      const bgContainer = document.getElementById('bg-presets');
+      const accentContainer = document.getElementById('accent-presets');
+      if (!bgContainer || !accentContainer) return;
+
+      // 기존 프리셋 버튼만 제거하고 컬러 피커(label)는 유지
+      bgContainer.querySelectorAll('.preset-btn').forEach(el => el.remove());
+      accentContainer.querySelectorAll('.preset-btn').forEach(el => el.remove());
+
+      const bgPickerLabel = bgContainer.querySelector('label');
+      BG_PRESETS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = p.name;
+        const isActive = currentTheme.bg.toLowerCase() === p.color.toLowerCase();
+        btn.className = `preset-btn w-7 h-7 rounded-full border-2 transition transform hover:scale-110 ${isActive ? 'border-ink ring-2 ring-accent/40 scale-105' : 'border-black/10'}`;
+        btn.style.backgroundColor = p.color;
+        btn.onclick = () => applyTheme(p.color, currentTheme.accent, true);
+        bgContainer.insertBefore(btn, bgPickerLabel);
+      });
+
+      const accentPickerLabel = accentContainer.querySelector('label');
+      ACCENT_PRESETS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = p.name;
+        const isActive = currentTheme.accent.toLowerCase() === p.color.toLowerCase();
+        btn.className = `preset-btn w-7 h-7 rounded-full border-2 transition transform hover:scale-110 ${isActive ? 'border-ink ring-2 ring-black/15 scale-105' : 'border-white'}`;
+        btn.style.backgroundColor = p.color;
+        btn.onclick = () => applyTheme(currentTheme.bg, p.color, true);
+        accentContainer.insertBefore(btn, accentPickerLabel);
+      });
+    }
+
+    function toggleThemePanel(forceState) {
+      const panel = document.getElementById('theme-panel');
+      if (!panel) return;
+      if (typeof forceState === 'boolean') {
+        panel.classList.toggle('hidden', !forceState);
+      } else {
+        panel.classList.toggle('hidden');
+      }
+    }
+
+    function resetTheme() {
+      applyTheme(DEFAULT_THEME.bg, DEFAULT_THEME.accent, true);
+      showToast('기본 색상 테마로 되돌렸어요.');
+    }
+
+    // 팝오버 바깥 클릭 시 닫기
+    document.addEventListener('click', (e) => {
+      const panel = document.getElementById('theme-panel');
+      const btn = document.getElementById('theme-toggle-btn');
+      if (!panel || !btn || panel.classList.contains('hidden')) return;
+      if (!panel.contains(e.target) && !btn.contains(e.target)) {
+        panel.classList.add('hidden');
+      }
+    });
+
+    // =====================================================
+    // 4. 캘린더 렌더링 및 날짜 이동
+    // =====================================================
+    function renderCalendar() {
+      const titleEl = document.getElementById('calendar-title');
+      const gridEl = document.getElementById('calendar-grid');
+      const summaryEl = document.getElementById('monthly-summary');
+      if (!titleEl || !gridEl) return;
+
+      titleEl.textContent = `${currentYear}년 ${currentMonth + 1}월`;
+      gridEl.innerHTML = '';
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      // 이전 달 빈 칸 채우기
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'h-16 sm:h-18';
+        gridEl.appendChild(empty);
+      }
+
+      let recordedDays = 0;
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayOfWeek = (firstDay + day - 1) % 7;
+        const holidayName = getHolidayName(dateStr);
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        const isRedDay = isWeekend || Boolean(holidayName);
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === selectedDateStr;
+
+        const entry = getEntry(dateStr);
+        const hasSentence = Boolean(entry.sentence && entry.sentence.trim());
+        const hasSchedule = entry.schedules && entry.schedules.length > 0;
+        const hasMemo = Boolean(entry.dailyMemo && entry.dailyMemo.trim());
+        const moodObj = entry.mood ? MOODS.find(m => m.id === entry.mood) : null;
+
+        if (hasSentence || hasSchedule || hasMemo || moodObj) {
+          recordedDays++;
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedDateStr = dateStr;
+          renderCalendar();
+          renderSelectedDay();
+        };
+
+        btn.className = [
+          'calendar-day relative flex flex-col items-center justify-start pt-1.5 pb-1 px-0.5 rounded-2xl border min-h-[64px] sm:min-h-[72px]',
+          isSelected
+            ? 'selected border-transparent'
+            : isToday
+              ? 'bg-butterSoft/60 border-butter'
+              : 'bg-[#FAF7F2]/60 border-transparent hover:border-borderWarm'
+        ].join(' ');
+
+        const numColorClass = isSelected
+          ? 'text-white'
+          : isRedDay
+            ? 'text-[#E05A5A]'
+            : 'text-ink';
+
+        btn.innerHTML = `
+          <span class="text-xs sm:text-sm font-semibold leading-none ${numColorClass}">${day}</span>
+          ${holidayName ? `<span class="text-[9px] leading-tight mt-0.5 truncate max-w-full px-0.5 ${isSelected ? 'text-white/90' : 'text-[#E05A5A]'}">${escapeHtml(holidayName)}</span>` : ''}
+          ${moodObj ? `<span class="w-5 h-5 sm:w-6 sm:h-6 mt-auto mb-0.5">${moodObj.svg}</span>` : '<span class="h-4 mt-auto"></span>'}
+          <div class="flex items-center gap-0.5 mt-0.5">
+            ${hasSentence ? `<span class="day-indicator-dot w-1.5 h-1.5 rounded-full bg-accent"></span>` : ''}
+            ${hasSchedule ? `<span class="day-indicator-dot w-1.5 h-1.5 rounded-full bg-sage"></span>` : ''}
+            ${hasMemo ? `<span class="day-indicator-dot w-1.5 h-1.5 rounded-full bg-butter"></span>` : ''}
+          </div>
+        `;
+        gridEl.appendChild(btn);
+      }
+
+      if (summaryEl) {
+        summaryEl.textContent = `이번 달 ${recordedDays}일 기록됨`;
+      }
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      } else if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    }
+
+    function goToToday() {
+      currentYear = todayDate.getFullYear();
+      currentMonth = todayDate.getMonth();
+      selectedDateStr = todayStr;
+      renderCalendar();
+      renderSelectedDay();
+    }
+
+    // =====================================================
+    // 5. 선택 날짜 상세 뷰 & 기분 설정
+    // =====================================================
+    function renderSelectedDay() {
+      const dateObj = parseDateKey(selectedDateStr);
+      const m = dateObj.getMonth() + 1;
+      const d = dateObj.getDate();
+      const weekday = WEEKDAYS[dateObj.getDay()];
+      const holidayName = getHolidayName(selectedDateStr);
+
+      document.getElementById('selected-date-label').textContent = `${m}월 ${d}일 ${weekday}`;
+      document.getElementById('selected-date-sub').textContent = `${selectedDateStr} · 오늘의 마음을 골라보세요`;
+
+      const todayBadge = document.getElementById('selected-today-badge');
+      todayBadge.classList.toggle('hidden', selectedDateStr !== todayStr);
+
+      const holidayBadge = document.getElementById('selected-holiday-badge');
+      if (holidayName) {
+        holidayBadge.textContent = holidayName;
+        holidayBadge.classList.remove('hidden');
+      } else {
+        holidayBadge.classList.add('hidden');
+      }
+
+      const entry = getEntry(selectedDateStr);
+      renderMoodSelector(entry.mood);
+
+      const sentenceInput = document.getElementById('sentence-input');
+      sentenceInput.value = entry.sentence || '';
+      updateSentenceCount();
+      document.getElementById('sentence-status').textContent = '자동 저장됨';
+
+      renderSchedules(entry.schedules || []);
+      document.getElementById('daily-memo-input').value = entry.dailyMemo || '';
+    }
+
+    function renderMoodSelector(selectedMoodId) {
+      const container = document.getElementById('mood-selector');
+      const display = document.getElementById('current-mood-display');
+      if (!container || !display) return;
+
+      container.innerHTML = '';
+
+      const selectedMood = selectedMoodId ? MOODS.find(m => m.id === selectedMoodId) : null;
+      if (selectedMood) {
+        display.className = `flex items-center gap-2 px-3 py-1.5 rounded-2xl border text-xs font-semibold ${selectedMood.bg} ${selectedMood.border} ${selectedMood.text}`;
+        display.innerHTML = `<span class="w-5 h-5 inline-block">${selectedMood.svg}</span><span>${selectedMood.label}</span>`;
+      } else {
+        display.className = 'flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#F5F0E8] text-xs font-medium text-muted';
+        display.innerHTML = '<span>기분 미설정</span>';
+      }
+
+      MOODS.forEach(mood => {
+        const isSelected = mood.id === selectedMoodId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectMood(mood.id);
+        btn.className = [
+          'flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border transition',
+          isSelected
+            ? `${mood.bg} ${mood.border} ${mood.text} shadow-sm scale-[1.03]`
+            : 'bg-[#FAF7F2] border-transparent hover:border-borderWarm text-muted hover:text-ink'
+        ].join(' ');
+        btn.innerHTML = `
+          <span class="w-8 h-8 sm:w-9 sm:h-9 block">${mood.svg}</span>
+          <span class="text-[11px] font-medium">${mood.label}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectMood(moodId) {
+      const entry = ensureEntry(selectedDateStr);
+      // 같은 기분 다시 누르면 해제
+      entry.mood = (entry.mood === moodId) ? null : moodId;
+      saveToStorage(STORAGE_KEY_DAILY, dailyEntries);
+      renderMoodSelector(entry.mood);
+      renderCalendar();
+      if (entry.mood) {
+        const m = MOODS.find(item => item.id === entry.mood);
+        showToast(`오늘의 기분을 '${m.label}'(으)로 설정했어요.`);
+      } else {
+        showToast('기분 설정을 해제했어요.');
+      }
+    }
+
+    // 하루 한 문장
+    function updateSentenceCount() {
+      const val = document.getElementById('sentence-input').value;
+      document.getElementById('sentence-char-count').textContent = `${val.length} / 200자`;
+    }
+
+    function saveSentence(showMsg = false) {
+      const val = document.getElementById('sentence-input').value;
+      const entry = ensureEntry(selectedDateStr);
+      entry.sentence = val;
+      saveToStorage(STORAGE_KEY_DAILY, dailyEntries);
+      document.getElementById('sentence-status').textContent = '저장 완료';
+      renderCalendar();
+      if (showMsg) {
+        showToast('오늘의 한 문장을 저장했어요.');
+      }
+    }
+
+    function clearSentence() {
+      document.getElementById('sentence-input').value = '';
+      updateSentenceCount();
+      saveSentence(true);
+    }
+
+    // 이날의 짧은 메모
+    function saveDailyMemo(showMsg = false) {
+      const val = document.getElementById('daily-memo-input').value;
+      const entry = ensureEntry(selectedDateStr);
+      entry.dailyMemo = val;
+      saveToStorage(STORAGE_KEY_DAILY, dailyEntries);
+      renderCalendar();
+      if (showMsg) {
+        showToast('이날의 메모를 저장했어요.');
+      }
+    }
+
+    // 일정 관리
+    function renderSchedules(schedules) {
+      const listEl = document.getElementById('schedule-list');
+      const countEl = document.getElementById('schedule-count');
+      countEl.textContent = `${schedules.length}개`;
+      listEl.innerHTML = '';
+
+      if (schedules.length === 0) {
+        listEl.innerHTML = `
+          <li class="text-center py-6 rounded-2xl bg-[#FAF7F2] border border-dashed border-borderWarm text-xs text-muted">
+            아직 등록된 일정이 없어요. 위에서 일정을 추가해보세요.
+          </li>
+        `;
+        return;
+      }
+
+      // 시간순 정렬
+      const sorted = [...schedules].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+    // 일정 목록 렌더링 (포인트 점 색상을 아이콘/강조색과 연동)
+      sorted.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-3 p-3 rounded-2xl bg-[#FAF7F2] border border-borderWarm/70 hover:border-accent/50 transition';
+        li.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full bg-accent shrink-0"></span>
+          ${item.time ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-accentSoft text-accent shrink-0">${item.time}</span>` : ''}
+          <span class="flex-1 text-sm text-ink">${escapeHtml(item.text)}</span>
+          <button type="button" onclick="deleteSchedule('${item.id}')" title="삭제"
+            class="w-7 h-7 rounded-lg text-muted hover:text-[#C86455] hover:bg-[#FDECEA] transition flex items-center justify-center shrink-0">
+            <i class="fa-regular fa-trash-can text-xs"></i>
+          </button>
+        `;
+        listEl.appendChild(li);
+      });
+    }
+
+    function addSchedule(e) {
+      e.preventDefault();
+      const timeInput = document.getElementById('schedule-time');
+      const textInput = document.getElementById('schedule-text');
+      const text = textInput.value.trim();
+      if (!text) return;
+
+      const entry = ensureEntry(selectedDateStr);
+      entry.schedules.push({
+        id: 'sch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time: timeInput.value,
+        text: text,
+        done: false
+      });
+
+      saveToStorage(STORAGE_KEY_DAILY, dailyEntries);
+      timeInput.value = '';
+      textInput.value = '';
+      renderSchedules(entry.schedules);
+      renderCalendar();
+      showToast('일정을 추가했어요.');
+    }
+
+    function toggleSchedule(id) {
+      const entry = ensureEntry(selectedDateStr);
+      const target = entry.schedules.find(s => s.id === id);
+      if (target) {
+        target.done = !target.done;
+        saveToStorage(STORAGE_KEY_DAILY, dailyEntries);
+        renderSchedules(entry.schedules);
+      }
+    }
+
+    function deleteSchedule(id) {
+      const entry = ensureEntry(selectedDateStr);
+      entry.schedules = entry.schedules.filter(s => s.id !== id);
+      saveToStorage(STORAGE_KEY_DAILY, dailyEntries);
+      renderSchedules(entry.schedules);
+      renderCalendar();
+      showToast('일정을 삭제했어요.');
+    }
+
+    // =====================================================
+    // 6. 자유 메모 기능
+    // =====================================================
+    function updateMemoBadge() {
+      document.getElementById('memo-count-badge').textContent = freeMemos.length;
+    }
+
+    function addFreeMemo(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('free-memo-title');
+      const contentEl = document.getElementById('free-memo-content');
+
+      const content = contentEl.value.trim();
+      if (!content) return;
+
+      const now = new Date();
+      const todayKey = formatDateKey(now);
+
+      freeMemos.unshift({
+        id: 'memo_' + Date.now(),
+        title: titleEl.value.trim() || '제목 없는 메모',
+        linkedDate: todayKey,
+        content: content,
+        createdAt: now.toISOString()
+      });
+
+      saveToStorage(STORAGE_KEY_MEMOS, freeMemos);
+      titleEl.value = '';
+      contentEl.value = '';
+      updateMemoBadge();
+      renderFreeMemos();
+      showToast('자유 메모가 오늘 날짜로 자동 저장되었어요.');
+    }
+
+    function deleteFreeMemo(id) {
+      freeMemos = freeMemos.filter(m => m.id !== id);
+      saveToStorage(STORAGE_KEY_MEMOS, freeMemos);
+      updateMemoBadge();
+      renderFreeMemos();
+      showToast('메모를 삭제했어요.');
+    }
+
+    function renderFreeMemos() {
+      const listEl = document.getElementById('free-memo-list');
+      const query = (document.getElementById('memo-search')?.value || '').trim().toLowerCase();
+      listEl.innerHTML = '';
+
+      const filtered = freeMemos.filter(m =>
+        m.title.toLowerCase().includes(query) || m.content.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="sm:col-span-2 paper-card rounded-3xl p-10 text-center text-muted text-sm">
+            <i class="fa-regular fa-note-sticky text-3xl mb-3 block opacity-40"></i>
+            ${query ? '검색 결과가 없습니다.' : '아직 저장된 자유 메모가 없어요. 왼쪽에서 첫 메모를 작성해보세요.'}
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(memo => {
+        const card = document.createElement('div');
+        card.className = 'paper-card rounded-3xl p-5 flex flex-col justify-between gap-3 hover:shadow-md transition';
+        const created = new Date(memo.createdAt);
+        const createdStr = `${created.getFullYear()}.${String(created.getMonth() + 1).padStart(2, '0')}.${String(created.getDate()).padStart(2, '0')}`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h3 class="font-serif font-bold text-base text-ink leading-snug">${escapeHtml(memo.title)}</h3>
+              <button type="button" onclick="deleteFreeMemo('${memo.id}')" title="삭제"
+                class="w-7 h-7 rounded-lg text-muted hover:text-[#C86455] hover:bg-[#FDECEA] transition flex items-center justify-center shrink-0">
+                <i class="fa-regular fa-trash-can text-xs"></i>
+              </button>
+            </div>
+            <p class="text-sm text-ink/85 whitespace-pre-wrap leading-relaxed">${escapeHtml(memo.content)}</p>
+          </div>
+          <div class="pt-3 border-t border-borderWarm flex items-center justify-between text-[11px] text-muted">
+            <span>작성: ${createdStr}</span>
+            ${memo.linkedDate ? `<button onclick="jumpToDate('${memo.linkedDate}')" class="px-2 py-0.5 rounded-full bg-butterSoft text-[#8A621C] font-medium hover:underline"><i class="fa-regular fa-calendar mr-1"></i>${memo.linkedDate}</button>` : ''}
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function jumpToDate(dateStr) {
+      const d = parseDateKey(dateStr);
+      currentYear = d.getFullYear();
+      currentMonth = d.getMonth();
+      selectedDateStr = dateStr;
+      switchTab('daily');
+      renderCalendar();
+      renderSelectedDay();
+    }
+
+    // =====================================================
+    // 7. 자동 저장 이벤트 연결 및 초기화
+    // =====================================================
+    document.getElementById('sentence-input').addEventListener('input', () => {
+      updateSentenceCount();
+      document.getElementById('sentence-status').textContent = '입력 중...';
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => saveSentence(false), 500);
+    });
+
+    document.getElementById('daily-memo-input').addEventListener('input', () => {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => saveDailyMemo(false), 600);
+    });
+
+    // 앱 시작
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(currentTheme.bg, currentTheme.accent, false);
+      renderCalendar();
+      renderSelectedDay();
+      updateMemoBadge();
+    });
+  </script>
+</body>
+</html>
